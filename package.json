@@ -1,0 +1,17 @@
+{
+  "name": "flight-ai-back",
+  "scripts": {
+    "dev": "bun run --hot src/index.ts"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@hono/bun": "^1.0.1",
+    "hono": "^5.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@hono/cli": "^1.0.0",
+    "@types/bun": "latest",
+    "@types/three": "^0.187.0"
+  }
+}
