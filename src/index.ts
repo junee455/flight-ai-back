@@ -23,12 +23,34 @@ await usersDB.loadData();
 
 const USER_DATA_COOKIE = "WT_UserData";
 
+function verifyUserCookie(cookie: string): User | undefined {
+  try {
+    const userData = JSON.parse(cookie) as User;
+    const dbUser = usersDB.getUser(userData.id);
+
+    if (dbUser?.pwd !== userData.pwd) {
+      return undefined;
+    }
+
+    return dbUser;
+  } catch {
+    return undefined;
+  }
+}
+
 app.post("/register", async (c) => {
   const userCookie = getCookie(c, USER_DATA_COOKIE);
 
   if (userCookie) {
+    const dbUser = verifyUserCookie(userCookie);
+
+    if (!dbUser) {
+      setCookie(c, USER_DATA_COOKIE, "");
+      return c.body(null, 403);
+    }
+
     setCookie(c, USER_DATA_COOKIE, userCookie);
-    return c.json(JSON.parse(userCookie));
+    return c.json(dbUser);
   }
 
   const newUser = await usersDB.newUser();
@@ -58,7 +80,13 @@ app.post("/initSimulation", async (c, next) => {
 });
 
 app.post("/respawn", async (c) => {
-  const userData = JSON.parse(getCookie(c, USER_DATA_COOKIE) || "") as User;
+  const userCookie = getCookie(c, USER_DATA_COOKIE);
+
+  if (!userCookie) {
+    throw new Error("User not found");
+  }
+
+  const userData = verifyUserCookie(userCookie);
 
   if (!userData) {
     throw new Error("User not found");
@@ -88,9 +116,7 @@ app.post("/joinGame", async (c) => {
       };
 
   try {
-    const reqUserData = JSON.parse(
-      getCookie(c, USER_DATA_COOKIE) || "",
-    ) as User;
+    const reqUserData = verifyUserCookie(getCookie(c, USER_DATA_COOKIE) || "");
 
     if (!reqUserData) {
       throw new Error("User not found");
@@ -137,15 +163,19 @@ app.get(
 
     const userCookieStr = getCookie(c, USER_DATA_COOKIE);
 
-    if(!userCookieStr) {
-      return undefined;
+    if (!userCookieStr) {
+      c.body(null, 403);
+      return;
     }
 
-    const userCookie = JSON.parse(userCookieStr) as User;
+    const userData = verifyUserCookie(userCookieStr);
 
-    const userController = session.users.find(
-      (u) => u.user.id === userCookie.id,
-    );
+    if (!userData) {
+      c.body(null, 403);
+      return;
+    }
+
+    const userController = session.users.find((u) => u.user.id === userData.id);
 
     return {
       onOpen(_event, ws) {
