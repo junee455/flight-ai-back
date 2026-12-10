@@ -137,7 +137,11 @@ app.get(
 
     const userCookieStr = getCookie(c, USER_DATA_COOKIE);
 
-    const userCookie = JSON.parse(userCookieStr!) as User;
+    if(!userCookieStr) {
+      return undefined;
+    }
+
+    const userCookie = JSON.parse(userCookieStr) as User;
 
     const userController = session.users.find(
       (u) => u.user.id === userCookie.id,

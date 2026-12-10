@@ -51,7 +51,7 @@ export class DB {
 
       this.users = JSON.parse(dataStr);
 
-      this.lastUserID = Math.max(...this.users.map((u) => Number(u.id)));
+      this.lastUserID = Math.max(...this.users.map((u) => Number(u.id)), 0);
 
       return undefined;
     } catch (error) {
