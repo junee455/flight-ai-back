@@ -24,6 +24,7 @@ export class GameSession {
 
     aircraft.hp = 10;
 
+    aircraft.thrust = 0;
     aircraft.rigidBody.setTranslation(
       new THREE.Vector3(
         Math.random() * 40 - 20,
@@ -32,6 +33,10 @@ export class GameSession {
       ),
       true,
     );
+
+    aircraft.rigidBody.setRotation(new THREE.Quaternion(), true);
+    aircraft.rigidBody.setLinvel(new THREE.Vector3(), true);
+    aircraft.rigidBody.setAngvel(new THREE.Vector3(), true);
   }
 
   connectUser(user: User) {

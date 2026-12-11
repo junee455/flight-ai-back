@@ -27,6 +27,10 @@ export abstract class AircraftController {
       return;
     }
 
+    if (this.aircraft.hp <= 0) {
+      return;
+    }
+
     if (e.type === "thrust") {
       this.aircraft.setThrust(e.thrust);
     }

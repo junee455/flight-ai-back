@@ -21,7 +21,7 @@ export class Game {
       this.engineUpdateSubscribers.forEach((s) => s());
     }, globalDt * 1000);
 
-    const floor = RAPIER.ColliderDesc.cuboid(50, 1, 50);
+    const floor = RAPIER.ColliderDesc.cuboid(100, 1, 100);
     world.createCollider(floor);
 
     const targetBoxesNum = 0;

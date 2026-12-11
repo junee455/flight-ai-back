@@ -242,13 +242,9 @@ export class AAircraft extends AActor<AAircraftReplicateData> {
   lastRotationInput: THREE.Euler = new THREE.Euler(0, 0, 0);
 
   applyRotationInput(input: THREE.Euler) {
-    if (this.hp <= 0) {
-      return;
-    }
-
     this.lastRotationInput = input;
 
-    let { x, y, z } = input;
+    let { x, y, z } = this.lastRotationInput;
 
     const RAD = 1 / (180 / Math.PI);
 
