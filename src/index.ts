@@ -9,6 +9,7 @@ import { GameSession } from "./lib/game/session";
 import { InputAircraftEvent } from "./lib/game/controller/AircraftController";
 import { PlayerControllerProxy } from "./lib/game/controller/PlayerController";
 import { ReplicationDescriptor } from "./lib/game/actors/AActor";
+import { MessageDisplay } from "./lib/game/session/types";
 
 await initDI();
 
@@ -104,6 +105,61 @@ app.post("/respawn", async (c) => {
   return c.body(null, 200);
 });
 
+app.get("/messages", async (c) => {
+  const userCookieStr = getCookie(c, USER_DATA_COOKIE);
+
+  if (!userCookieStr) {
+    c.body(null, 403);
+    return;
+  }
+
+  const userData = verifyUserCookie(userCookieStr);
+
+  if (!userData) {
+    c.body(null, 403);
+    return;
+  }
+
+  const messages = session.getMessages();
+
+  return c.json({
+    messages,
+  });
+});
+
+app.post("/messages/send", async (c) => {
+  const userCookieStr = getCookie(c, USER_DATA_COOKIE);
+
+  if (!userCookieStr) {
+    return c.body(null, 403);
+  }
+
+  const userData = verifyUserCookie(userCookieStr);
+
+  if (!userData) {
+    return c.body(null, 403);
+  }
+
+  type SendMessageReq = {
+    message: string;
+  };
+
+  const data = (await c.req.json()) as SendMessageReq;
+
+  if (!data.message.trim()) {
+    return c.json(
+      {
+        error: "Message can not be empty",
+      },
+      500,
+    );
+  }
+
+  session.pushMessage(data.message, userData.id);
+
+  return c.body(null, 200);
+});
+
 app.post("/joinGame", async (c) => {
   type JoinGameResponse =
     | {
@@ -157,7 +213,7 @@ app.post("/joinGame", async (c) => {
 app.get(
   "/ws",
   upgradeWebSocket((c) => {
-    let subscriber: () => void;
+    let gameEventsSubscriber: () => void;
 
     const { engine } = DI();
 
@@ -188,7 +244,12 @@ app.get(
           actors: ReplicationDescriptor<unknown>[];
         };
 
-        subscriber = () => {
+        type ChatMessage = {
+          channel: "Chat";
+          messages: MessageDisplay[];
+        };
+
+        gameEventsSubscriber = () => {
           const replicationData: ServerTick = {
             tick: game.tick,
             serverEvents: engine.eventQueue,
@@ -200,7 +261,18 @@ app.get(
           ws.send(JSON.stringify(replicationData));
         };
 
-        game.engineUpdateSubscribers.push(subscriber);
+        const chatSubscriber = (msg: MessageDisplay[]) => {
+          const messages: ChatMessage = {
+            channel: "Chat",
+            messages: msg,
+          };
+
+          ws.send(JSON.stringify(messages));
+        };
+
+        session.messagesSubscribe(chatSubscriber);
+
+        game.engineUpdateSubscribers.push(gameEventsSubscriber);
       },
 
       onMessage(event, ws) {
@@ -215,7 +287,7 @@ app.get(
 
       onClose() {
         game.engineUpdateSubscribers = game.engineUpdateSubscribers.filter(
-          (s) => s !== subscriber,
+          (s) => s !== gameEventsSubscriber,
         );
       },
 

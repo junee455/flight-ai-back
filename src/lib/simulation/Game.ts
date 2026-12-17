@@ -48,6 +48,10 @@ export class Game {
     }
   }
 
+  respawnAircraft() {
+    
+  }
+  
   spawnAircraft() {
     const aircraft = new AAircraft();
 

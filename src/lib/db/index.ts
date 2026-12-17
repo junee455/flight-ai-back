@@ -1,9 +1,12 @@
-type UserID = string;
+import { generateRandomName } from "../utils";
+
+export type UserID = string;
 
 const DATA_FILE_NAME = "users.txt";
 
 export type User = {
   id: UserID;
+  name: string;
   pwd: string;
 };
 
@@ -18,6 +21,7 @@ export class DB {
     this.lastUserID++;
     const newUser: User = {
       id: `${this.lastUserID}`,
+      name: generateRandomName(),
       pwd: crypto.randomUUID(),
     };
 
